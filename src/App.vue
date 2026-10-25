@@ -1,30 +1,5 @@
 <script setup>
-import { onMounted, ref } from "vue";
-import axios from "axios";
-
-import ProductList from "./components/ProductList.vue";
-
-const items = ref([]);
-
-const fetchItems = async () => {
-  try {
-    const { data } = await axios.get(
-      "https://bb4a4c4d27fba14f.mokky.dev/items",
-    );
-
-    items.value = data.map((obj) => ({
-      ...obj,
-      isFavorite: false,
-      isAdded: false,
-    }));
-  } catch (error) {
-    console.log(error);
-  }
-};
-
-onMounted(async () => {
-  await fetchItems();
-});
+import VCatalog from "./components/VCatalog.vue";
 </script>
 
 <template>
@@ -99,11 +74,7 @@ onMounted(async () => {
         </div>
       </nav>
 
-      <main class="pt-10">
-        <h1 class="text-[40px] font-bold mb-5">Каталог</h1>
-
-        <ProductList :items="items" />
-      </main>
+      <VCatalog />
     </div>
 
     <footer class="p-6 bg-slate-100">
