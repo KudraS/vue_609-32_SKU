@@ -1,7 +1,3 @@
-<script setup>
-import VCatalog from "./components/VCatalog.vue";
-</script>
-
 <template>
   <body class="flex flex-col justify-between h-dvh">
     <div class="mx-auto w-[1440px] mb-25">
@@ -21,8 +17,25 @@ import VCatalog from "./components/VCatalog.vue";
 
           <ul class="flex gap-10">
             <li>
-              <a
-                href="#"
+              <RouterLink
+                :to="{ name: 'catalog' }"
+                class="flex gap-3 items-center"
+              >
+                <span
+                  class="p-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 transition"
+                >
+                  <img
+                    src="/catalog-icon.svg"
+                    alt=""
+                  />
+                </span>
+                Каталог
+              </RouterLink>
+            </li>
+
+            <li>
+              <RouterLink
+                :to="{ name: 'cart' }"
                 class="flex gap-3 items-center"
               >
                 <span
@@ -34,12 +47,12 @@ import VCatalog from "./components/VCatalog.vue";
                   />
                 </span>
                 Корзина
-              </a>
+              </RouterLink>
             </li>
 
             <li>
-              <a
-                href="#"
+              <RouterLink
+                :to="{ name: 'favorites' }"
                 class="flex gap-3 items-center"
               >
                 <span
@@ -51,12 +64,12 @@ import VCatalog from "./components/VCatalog.vue";
                   />
                 </span>
                 Избранное
-              </a>
+              </RouterLink>
             </li>
 
             <li>
-              <a
-                href="#"
+              <RouterLink
+                :to="{ name: 'orders' }"
                 class="flex gap-3 items-center"
               >
                 <span
@@ -68,13 +81,13 @@ import VCatalog from "./components/VCatalog.vue";
                   />
                 </span>
                 Заказы
-              </a>
+              </RouterLink>
             </li>
           </ul>
         </div>
       </nav>
 
-      <VCatalog />
+      <RouterView />
     </div>
 
     <footer class="p-6 bg-slate-100">

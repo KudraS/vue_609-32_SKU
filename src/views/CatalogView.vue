@@ -2,13 +2,15 @@
 import { computed, onMounted, ref, watch } from "vue";
 import axios from "axios";
 
-import VProduct from "./VProduct.vue";
-import SearchInput from "./SearchInput.vue";
-import SortSelect from "./SortSelect.vue";
+import VProduct from "../components/VProduct.vue";
+import SearchInput from "../components/SearchInput.vue";
+import SortSelect from "../components/SortSelect.vue";
+import ProductSkeletonLoader from "../components/ProductSkeletonLoader.vue";
 
 const items = ref([]);
 const searchQuery = ref("");
 const sortBy = ref("default");
+const showSkeletonLoader = ref(true);
 
 const sortOptions = [
   {
@@ -50,6 +52,8 @@ const fetchItems = async () => {
     }));
   } catch (error) {
     console.log(error);
+  } finally {
+    showSkeletonLoader.value = false;
   }
 };
 
@@ -115,17 +119,24 @@ onMounted(async () => {
     </div>
 
     <div class="grid grid-cols-5 gap-5">
-      <VProduct
-        v-for="item in filteredProducts"
-        :key="item.id"
-        :img-url="item.imageUrl"
-        :title="item.title"
-        :price="item.price.toLocaleString('ru-RU')"
-      />
+      <template v-if="showSkeletonLoader">
+        <ProductSkeletonLoader
+          v-for="value in 10"
+          :key="value"
+        />
+      </template>
 
-      <p v-if="filteredProducts.length === 0">
-        Товары не найдены
-      </p>
+      <template v-else>
+        <VProduct
+          v-for="item in filteredProducts"
+          :key="item.id"
+          :product="item"
+        />
+
+        <p v-if="filteredProducts.length === 0">
+          Товары не найдены
+        </p>
+      </template>
     </div>
   </main>
 </template>
