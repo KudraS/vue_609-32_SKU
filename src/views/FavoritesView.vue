@@ -1,13 +1,13 @@
 <script setup>
-import { useFavoritesStore } from "../stores/favorites";
-import VProduct from "../components/VProduct.vue";
+import { useFavoritesStore } from "@/stores/favorites";
+import VProduct from "@/components/cards/VProduct.vue";
 
 const favoritesStore = useFavoritesStore();
 </script>
 
 <template>
   <main class="pt-10">
-    <h1 class="text-[40px] font-bold mb-5">
+    <h1 class="mb-5 text-[40px] font-bold">
       Избранное
     </h1>
 
@@ -18,8 +18,8 @@ const favoritesStore = useFavoritesStore();
       <p>В избранном пока ничего нет 🤍</p>
 
       <RouterLink
-        to="/"
         class="underline"
+        :to="{ name: 'catalog' }"
       >
         Перейти в каталог
       </RouterLink>
@@ -27,7 +27,7 @@ const favoritesStore = useFavoritesStore();
 
     <div
       v-else
-      class="grid grid-cols-5 gap-5"
+      class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
     >
       <VProduct
         v-for="item in favoritesStore.items"

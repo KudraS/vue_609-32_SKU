@@ -1,16 +1,21 @@
 <script setup>
-import { computed, onMounted, ref, watch } from "vue";
-import axios from "axios";
+import {
+  computed,
+  onMounted,
+  ref,
+  watch,
+} from "vue";
 
-import VProduct from "../components/VProduct.vue";
-import SearchInput from "../components/SearchInput.vue";
-import SortSelect from "../components/SortSelect.vue";
-import ProductSkeletonLoader from "../components/ProductSkeletonLoader.vue";
+import VProduct from "@/components/cards/VProduct.vue";
+import SearchInput from "@/components/form/SearchInput.vue";
+import SortSelect from "@/components/form/SortSelect.vue";
+import ProductSkeletonLoader from "@/components/skeletons/ProductSkeletonLoader.vue";
 
+import { itemsApi } from "@/api/items";
+
+const showSkeletonLoader = ref(true);
 const items = ref([]);
 const searchQuery = ref("");
-const sortBy = ref("default");
-const showSkeletonLoader = ref(true);
 
 const sortOptions = [
   {
@@ -35,23 +40,22 @@ const sortOptions = [
   },
 ];
 
+const sortBy = ref(
+  localStorage.getItem("shop_sort_by") || "default",
+);
+
 watch(sortBy, (newValue) => {
   localStorage.setItem("shop_sort_by", newValue);
 });
 
 const fetchItems = async () => {
   try {
-    const { data } = await axios.get(
-      "https://bb4a4c4d27fba14f.mokky.dev/items",
-    );
-
-    items.value = data.map((obj) => ({
-      ...obj,
-      isFavorite: false,
-      isAdded: false,
-    }));
+    items.value = await itemsApi.getAll();
   } catch (error) {
-    console.log(error);
+    console.error(
+      "Ошибка загрузки товаров:",
+      error.message,
+    );
   } finally {
     showSkeletonLoader.value = false;
   }
@@ -89,23 +93,21 @@ const filteredProducts = computed(() => {
   return result;
 });
 
-onMounted(async () => {
-  const savedSort = localStorage.getItem("shop_sort_by");
-
-  if (savedSort) {
-    sortBy.value = savedSort;
-  }
-
-  await fetchItems();
-});
+onMounted(fetchItems);
 </script>
 
 <template>
   <main class="pt-10">
-    <div class="flex justify-between">
-      <h1 class="text-[40px] font-bold mb-5">Каталог</h1>
+    <div
+      class="mb-5 flex flex-col justify-between gap-4 lg:flex-row lg:items-center"
+    >
+      <h1 class="text-[40px] font-bold">
+        Каталог
+      </h1>
 
-      <div class="flex items-center gap-3 mb-4">
+      <div
+        class="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center"
+      >
         <SearchInput
           v-model="searchQuery"
           placeholder="Поиск по названию..."
@@ -118,7 +120,9 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div class="grid grid-cols-5 gap-5">
+    <div
+      class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+    >
       <template v-if="showSkeletonLoader">
         <ProductSkeletonLoader
           v-for="value in 10"

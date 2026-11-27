@@ -1,22 +1,108 @@
 <script setup>
+import { reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 
-import { useCartStore } from "../stores/cart";
-import CartProduct from "../components/CartProduct.vue";
+import { useAuthStore } from "@/stores/auth";
+import { useCartStore } from "@/stores/cart";
+import { useOrdersStore } from "@/stores/orders";
 
-const cartStore = useCartStore();
+import CartProduct from "@/components/cards/CartProduct.vue";
+import RadioCard from "@/components/form/RadioCard.vue";
+import VInput from "@/components/form/VInput.vue";
+
 const router = useRouter();
+const authStore = useAuthStore();
+const cartStore = useCartStore();
+const ordersStore = useOrdersStore();
 
-const checkout = () => {
-  alert("Заказ успешно оформлен!");
-  cartStore.clearCart();
-  router.push({ name: "orders" });
+const deliveryMethod = ref("pickup");
+
+const address = reactive({
+  city: "",
+  street: "",
+  apartment: "",
+  comment: "",
+});
+
+const validationError = ref("");
+const isSubmitting = ref(false);
+
+const validateForm = () => {
+  validationError.value = "";
+
+  if (deliveryMethod.value === "courier") {
+    if (
+      !address.city.trim() ||
+      !address.street.trim()
+    ) {
+      validationError.value =
+        "Пожалуйста, укажите город и улицу для доставки курьером";
+
+      return false;
+    }
+  }
+
+  return true;
+};
+
+const processOrderCreation = async () => {
+  if (!validateForm()) return;
+
+  isSubmitting.value = true;
+
+  try {
+    const deliveryDetails = {
+      delivery: {
+        method: deliveryMethod.value,
+
+        methodLabel:
+          deliveryMethod.value === "pickup"
+            ? "Самовывоз из магазина"
+            : "Доставка курьером",
+
+        fullAddress:
+          deliveryMethod.value === "courier"
+            ? `${address.city}, ${address.street}${
+                address.apartment
+                  ? ", кв. " + address.apartment
+                  : ""
+              }${
+                address.comment
+                  ? " (" + address.comment + ")"
+                  : ""
+              }`
+            : "Пункт самовывоза",
+      },
+    };
+
+    await ordersStore.createOrder(deliveryDetails);
+
+    router.push({
+      name: "orders",
+    });
+  } catch (error) {
+    validationError.value = error.message;
+  } finally {
+    isSubmitting.value = false;
+  }
+};
+
+const handleOrderClick = () => {
+  if (!validateForm()) return;
+
+  if (authStore.isAuthenticated) {
+    processOrderCreation();
+  } else {
+    authStore.activeModal = "register";
+  }
 };
 </script>
 
 <template>
   <main class="pt-10">
-    <h1 class="text-[40px] font-bold mb-5">Корзина</h1>
+    <h1 class="mb-5 text-[40px] font-bold">
+      Корзина
+    </h1>
 
     <div
       v-if="cartStore.items.length === 0"
@@ -25,7 +111,7 @@ const checkout = () => {
       <p>Корзина пуста 🛒</p>
 
       <RouterLink
-        to="/"
+        :to="{ name: 'catalog' }"
         class="underline"
       >
         Перейти к покупкам
@@ -34,9 +120,11 @@ const checkout = () => {
 
     <div
       v-else
-      class="flex gap-5 items-start"
+      class="flex flex-col items-start gap-5 lg:flex-row"
     >
-      <div class="flex flex-2 flex-col gap-5">
+      <div
+        class="flex w-full flex-2 flex-col gap-5"
+      >
         <CartProduct
           v-for="item in cartStore.items"
           :key="item.id"
@@ -45,22 +133,100 @@ const checkout = () => {
       </div>
 
       <div
-        class="p-5 bg-slate-100 rounded-4xl flex flex-col gap-3 flex-1"
+        class="flex w-full flex-1 flex-col gap-3 rounded-4xl bg-slate-100 p-5"
       >
-        <button
-          class="p-4 bg-red-500 rounded-2xl text-white font-medium cursor-pointer hover:bg-red-400 transition"
-          @click="checkout"
+        <h2
+          class="text-lg font-bold text-slate-800"
         >
-          Оформить заказ
-        </button>
+          Способ получения
+        </h2>
 
-        <p class="text-slate-500 text-sm">
-          Адрес и дополнительную информацию можно указать при оформлении заказа
+        <div
+          class="grid grid-cols-1 gap-4 sm:grid-cols-2"
+        >
+          <RadioCard
+            v-model="deliveryMethod"
+            label-text="Самовывоз из магазина"
+            description="Бесплатно, сегодня"
+            value="pickup"
+          />
+
+          <RadioCard
+            v-model="deliveryMethod"
+            label-text="Доставка курьером"
+            description="По указанному адресу"
+            value="courier"
+          />
+        </div>
+
+        <div
+          v-if="deliveryMethod === 'courier'"
+          class="space-y-4 border-t border-slate-200 pt-4"
+        >
+          <div
+            class="grid grid-cols-1 gap-4 sm:grid-cols-2"
+          >
+            <VInput
+              v-model="address.city"
+              label-text="Город *"
+              type="text"
+              placeholder="Например, Сургут"
+            />
+
+            <VInput
+              v-model="address.street"
+              label-text="Улица и дом *"
+              type="text"
+              placeholder="ул. Ленина, д. 10"
+            />
+          </div>
+
+          <div
+            class="grid grid-cols-1 gap-4 sm:grid-cols-2"
+          >
+            <VInput
+              v-model="address.apartment"
+              label-text="Квартира / Офис"
+              type="text"
+              placeholder="кв. 42"
+            />
+
+            <VInput
+              v-model="address.comment"
+              label-text="Комментарий курьеру"
+              type="text"
+              placeholder="Код домофона, подъезд"
+            />
+          </div>
+        </div>
+
+        <p
+          v-if="validationError"
+          class="mb-2 text-xs text-red-600"
+        >
+          {{ validationError }}
         </p>
 
-        <div class="flex justify-between items-end">
+        <button
+          type="button"
+          :disabled="isSubmitting"
+          class="cursor-pointer rounded-2xl bg-red-500 p-4 font-medium text-white transition hover:bg-red-400 disabled:cursor-not-allowed disabled:bg-red-200"
+          @click="handleOrderClick"
+        >
+          {{
+            isSubmitting
+              ? "Оформление..."
+              : "Оформить заказ"
+          }}
+        </button>
+
+        <div
+          class="flex items-end justify-between"
+        >
           <div>
-            <h4 class="text-md font-bold">Итого:</h4>
+            <h4 class="font-bold">
+              Итого:
+            </h4>
 
             <p>
               Товаров ({{ cartStore.totalItems }})
@@ -68,7 +234,12 @@ const checkout = () => {
           </div>
 
           <b class="text-xl">
-            {{ cartStore.totalPrice.toLocaleString("ru-RU") }} ₽
+            {{
+              cartStore.totalPrice.toLocaleString(
+                "ru-RU",
+              )
+            }}
+            ₽
           </b>
         </div>
       </div>
